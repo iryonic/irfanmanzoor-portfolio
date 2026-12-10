@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 class PortfolioController extends Controller
 {
-    public function index(): JsonResponse
+    public static function payload(): array
     {
         $profile = PortfolioProfile::first();
         $projects = Project::where('is_published', true)
@@ -23,12 +23,17 @@ class PortfolioController extends Controller
         $experiences = Experience::orderBy('sort_order')->get();
         $skills = Skill::orderBy('sort_order')->get();
 
-        return response()->json([
+        return [
             'profile' => $profile,
             'projects' => $projects,
             'experiences' => $experiences,
             'skills' => $skills,
-        ]);
+        ];
+    }
+
+    public function index(): JsonResponse
+    {
+        return response()->json(self::payload());
     }
 
     public function projects(): JsonResponse

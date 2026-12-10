@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\PortfolioController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -20,7 +21,41 @@ Route::get('/{any?}', function () {
     $spaIndex = public_path('app/index.html');
 
     if (File::exists($spaIndex)) {
-        return response(File::get($spaIndex), 200)->header('Content-Type', 'text/html; charset=UTF-8');
+        $html = File::get($spaIndex);
+
+        try {
+            $payload = PortfolioController::payload();
+            if (!empty($payload['profile'])) {
+                $encoded = json_encode(
+                    $payload,
+                    JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+                );
+                if (is_string($encoded)) {
+                    $bootstrap = '<script>window.__INITIAL_PORTFOLIO__=' . $encoded . ';</script>';
+                    if (str_contains($html, '</head>')) {
+                        $html = str_replace('</head>', $bootstrap . "\n  </head>", $html);
+                    } else {
+                        $html = $bootstrap . $html;
+                    }
+                }
+
+                $metaTitle = $payload['profile']->meta_title ?? null;
+                if (is_string($metaTitle) && trim($metaTitle) !== '') {
+                    $html = preg_replace_callback(
+                        '/<title>.*?<\/title>/is',
+                        fn () => '<title>' . e($metaTitle) . '</title>',
+                        $html,
+                        1
+                    ) ?? $html;
+                }
+            }
+        } catch (\Throwable) {
+            // Keep static SPA HTML fallback if DB is not initialized yet
+        }
+
+        return response($html, 200)
+            ->header('Content-Type', 'text/html; charset=UTF-8')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
 
     return response(

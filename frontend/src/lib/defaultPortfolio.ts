@@ -385,3 +385,56 @@ export const DEFAULT_PORTFOLIO: PortfolioPayload = {
     { id: 22, name: 'AI-Assisted Workflows', category: 'Tooling & Practices', proficiency: 90, sort_order: 35 },
   ],
 };
+
+declare global {
+  interface Window {
+    __INITIAL_PORTFOLIO__?: PortfolioPayload;
+  }
+}
+
+const PORTFOLIO_CACHE_KEY = 'irfan_portfolio_cache_v1';
+
+export function cachePortfolio(payload: PortfolioPayload): void {
+  if (typeof window !== 'undefined') {
+    window.__INITIAL_PORTFOLIO__ = payload;
+  }
+  try {
+    localStorage.setItem(PORTFOLIO_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function invalidatePortfolioCache(): void {
+  if (typeof window !== 'undefined') {
+    delete window.__INITIAL_PORTFOLIO__;
+  }
+  try {
+    localStorage.removeItem(PORTFOLIO_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getInitialPortfolio(): PortfolioPayload {
+  if (typeof window !== 'undefined' && window.__INITIAL_PORTFOLIO__?.profile) {
+    cachePortfolio(window.__INITIAL_PORTFOLIO__);
+    return window.__INITIAL_PORTFOLIO__;
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(PORTFOLIO_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as PortfolioPayload;
+        if (parsed?.profile) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore malformed cache
+    }
+  }
+
+  return DEFAULT_PORTFOLIO;
+}

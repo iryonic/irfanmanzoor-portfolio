@@ -8,6 +8,8 @@ import type {
   SkillItem,
 } from '../types/portfolio';
 
+import { invalidatePortfolioCache } from './defaultPortfolio';
+
 const TOKEN_KEY = 'irfan_portfolio_admin_token';
 
 export function getAuthToken(): string | null {
@@ -59,6 +61,10 @@ async function request<T>(url: string, options: RequestInit = {}, auth = false):
       (data?.errors ? (Object.values(data.errors).flat()[0] as string) : null) ||
       `Request failed (${res.status})`;
     throw new Error(errMsg);
+  }
+
+  if (auth && options.method && options.method !== 'GET') {
+    invalidatePortfolioCache();
   }
 
   return data as T;

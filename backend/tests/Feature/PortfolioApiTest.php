@@ -160,7 +160,11 @@ class PortfolioApiTest extends TestCase
 
     public function test_spa_entrypoint_serves_built_react_bundle(): void
     {
-        $this->get('/')->assertOk();
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('window.__INITIAL_PORTFOLIO__=', false)
+            ->assertSee('Irfan Manzoor', false);
+
         $this->get('/admin')->assertOk();
     }
 }

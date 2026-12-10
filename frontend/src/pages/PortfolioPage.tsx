@@ -26,7 +26,7 @@ import { ProjectPreview } from '../components/projects/ProjectPreview';
 import { SpiderCornerWeb } from '../components/ui/SpiderCornerWeb';
 import { useLenis } from '../context/useLenis';
 import { api } from '../lib/api';
-import { DEFAULT_PORTFOLIO } from '../lib/defaultPortfolio';
+import { cachePortfolio, getInitialPortfolio } from '../lib/defaultPortfolio';
 import { DEFAULT_POSES, resolveHeroAsset, resolvePoseContent } from '../lib/heroAssets';
 import type { PortfolioPayload, ProjectItem, SkillItem } from '../types/portfolio';
 
@@ -43,7 +43,7 @@ const STACK_NOTES: Record<string, string> = {
 };
 
 export function PortfolioPage() {
-  const [data, setData] = useState<PortfolioPayload>(DEFAULT_PORTFOLIO);
+  const [data, setData] = useState<PortfolioPayload>(() => getInitialPortfolio());
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [scrollProgress, setScrollProgress] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -85,13 +85,16 @@ export function PortfolioPage() {
       .getPortfolio()
       .then((payload) => {
         if (!mounted || !payload?.profile) return;
-        setData(payload);
+        cachePortfolio(payload);
+        setData((prev) =>
+          JSON.stringify(prev) === JSON.stringify(payload) ? prev : payload
+        );
         if (payload.profile.meta_title) {
           document.title = payload.profile.meta_title;
         }
       })
       .catch(() => {
-        // Keep seeded default state
+        // Keep bootstrapped or cached state
       });
     return () => {
       mounted = false;
