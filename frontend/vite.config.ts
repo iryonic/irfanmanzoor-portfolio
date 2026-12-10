@@ -2,8 +2,8 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/app/' : '/',
+export default defineConfig({
+  base: '/',
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
@@ -19,7 +19,7 @@ export default defineConfig(({ command }) => ({
     },
   },
   build: {
-    outDir: '../backend/public/app',
+    outDir: 'dist',
     emptyOutDir: true,
     rollupOptions: {
       output: {
@@ -34,4 +34,4 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
-}))
+})

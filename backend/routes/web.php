@@ -24,7 +24,7 @@ Route::get('/{any?}', function () {
     }
 
     return response(
-        'Frontend build not found at public/app/index.html. Run "npm run build" inside frontend/ or start Vite dev server.',
+        'Frontend build not found at public/app/index.html. Run "npm run build" in project root or "npm run build:laravel" inside frontend/ or start Vite dev server.',
         200
     );
 })->where('any', '^(?!api|storage|up).*$');

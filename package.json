@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "node dev.mjs",
     "dev:frontend": "npm --prefix frontend run dev",
-    "build": "npm --prefix frontend run build",
+    "postinstall": "node build.mjs --install-only",
+    "build": "node build.mjs",
+    "build:laravel": "node build.mjs",
     "lint": "npm --prefix frontend run lint"
   }
 }

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:laravel": "tsc -b && vite build --base=/app/ --outDir=../backend/public/app",
     "lint": "oxlint",
     "preview": "vite preview"
   },
