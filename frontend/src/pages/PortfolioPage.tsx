@@ -216,17 +216,17 @@ export function PortfolioPage() {
 
     const ctx = gsap.context(() => {
       gsap
-        .timeline({ defaults: { ease: 'power3.out' } })
+        .timeline({ delay: 0.16, defaults: { ease: 'power3.out' } })
         .fromTo(
           '.hero-poster-word',
-          { yPercent: 60, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 0.82, clearProps: 'transform' }
+          { yPercent: 52, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.85, clearProps: 'transform' }
         )
         .fromTo(
           '.hero-fade-reveal',
           { y: 18, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.65, stagger: 0.08, clearProps: 'transform' },
-          '-=0.48'
+          '-=0.52'
         );
     }, pageRef);
 
@@ -938,8 +938,8 @@ export function PortfolioPage() {
               preloaderDone
                 ? undefined
                 : {
-                    transform: heroRevealed ? 'scale(1)' : 'scale(1.03)',
-                    transition: 'transform 760ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    transform: heroRevealed ? 'scale(1)' : 'scale(1.055)',
+                    transition: 'transform 900ms cubic-bezier(0.16, 1, 0.3, 1) 160ms',
                   }
             }
           >
@@ -992,7 +992,6 @@ export function PortfolioPage() {
                   poses={poseList}
                   scrollProgressRef={heroScrollRef}
                   fullName={profile.full_name}
-                  active={heroRevealed}
                   onActivePoseChange={handleHeroPoseChange}
                 />
               </div>
