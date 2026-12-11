@@ -88,6 +88,7 @@ export function PortfolioPage() {
 
   const pageRef = useRef<HTMLDivElement>(null);
   const heroScrollRef = useRef<number>(0);
+  const hasPlayedIntroRef = useRef(false);
   const { scrollTo, stop: stopLenis, start: startLenis } = useLenis();
 
   useEffect(() => {
@@ -203,6 +204,35 @@ export function PortfolioPage() {
     return data.experiences.filter((e) => e.type === timelineTab);
   }, [data.experiences, timelineTab]);
 
+  useEffect(() => {
+    if (!heroRevealed || hasPlayedIntroRef.current) return;
+    hasPlayedIntroRef.current = true;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap
+        .timeline({ defaults: { ease: 'power3.out' } })
+        .fromTo(
+          '.hero-poster-word',
+          { yPercent: 60, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.82, clearProps: 'transform' }
+        )
+        .fromTo(
+          '.hero-fade-reveal',
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.65, stagger: 0.08, clearProps: 'transform' },
+          '-=0.48'
+        );
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, [heroRevealed]);
+
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -214,20 +244,6 @@ export function PortfolioPage() {
         },
         (context) => {
           const isMobile = Boolean(context.conditions?.mobile);
-
-          const introTl = gsap.timeline({ delay: 1.22, defaults: { ease: 'power3.out' } });
-          introTl
-            .fromTo(
-              '.hero-poster-word',
-              { yPercent: 105, opacity: 0 },
-              { yPercent: 0, opacity: 1, duration: 0.85 }
-            )
-            .fromTo(
-              '.hero-fade-reveal',
-              { y: 16, opacity: 0 },
-              { y: 0, opacity: 1, duration: 0.65, stagger: 0.08 },
-              '-=0.45'
-            );
 
           // Bidirectional Hero scroll choreography across sticky runway (Studio -> Hood -> Street)
           ScrollTrigger.create({
@@ -886,17 +902,21 @@ export function PortfolioPage() {
     'builtin:studio',
   ].includes(aboutHoverKey);
 
+  const primaryHeroImageSrc = resolveHeroAsset(poseList[0]?.image_url, DEFAULT_POSES[0].image_url);
+
   return (
     <div ref={pageRef} className="min-h-screen">
       {!preloaderDone && (
         <SpiderPreloader
           brandMark={profile.brand_mark}
           fullName={profile.full_name}
+          primaryImageSrc={primaryHeroImageSrc}
           onRevealStart={handleRevealStart}
           onComplete={handlePreloaderComplete}
         />
       )}
 
+      <div className={heroRevealed ? 'opacity-100' : 'pointer-events-none invisible opacity-0'}>
       <Navbar
         brandMark={profile.brand_mark}
         activeSection={activeSection}
@@ -1830,6 +1850,7 @@ export function PortfolioPage() {
           </div>
         </div>
       </footer>
+      </div>
 
       <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
     </div>

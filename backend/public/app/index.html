@@ -19,6 +19,7 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070709'/%3E%3Cpath d='M9 22V10h2.4v12H9zm6.2 0V10h2.4l3.5 7.4L24.6 10H27v12h-2.3v-7.5l-2.9 6h-1.4l-2.9-6V22h-2.3z' fill='%23EF2B3C'/%3E%3C/svg%3E"
     />
+    <style>html.is-preloading,html.is-preloading body{height:100%!important;overflow:hidden!important}#boot-curtain{z-index:150;pointer-events:all;background-color:#f7f7f9;position:fixed;inset:0}html.dark #boot-curtain{background-color:#030304}</style>
     <script>
       (function () {
         try {
@@ -31,15 +32,32 @@
             document.documentElement.classList.remove('dark');
           }
           document.documentElement.style.colorScheme = theme;
+
+          var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var isAdmin = window.location.pathname.indexOf('/admin') === 0;
+          if (!isAdmin && !reduceMotion) {
+            document.documentElement.classList.add('is-preloading');
+          }
         } catch (e) {}
       })();
     </script>
-    <script type="module" crossorigin src="/app/assets/index-B6uxSAQv.js"></script>
+    <script type="module" crossorigin src="/app/assets/index-yoMG6F2y.js"></script>
     <link rel="modulepreload" crossorigin href="/app/assets/rolldown-runtime-BLXQ4ufn.js">
     <link rel="modulepreload" crossorigin href="/app/assets/motion-vendor-DuK1T8_e.js">
-    <link rel="stylesheet" crossorigin href="/app/assets/index-PJrHHc8-.css">
+    <link rel="stylesheet" crossorigin href="/app/assets/index-DVyWCJNS.css">
   </head>
   <body>
+    <div id="boot-curtain" aria-hidden="true"></div>
+    <script>
+      (function () {
+        try {
+          if (!document.documentElement.classList.contains('is-preloading')) {
+            var shield = document.getElementById('boot-curtain');
+            if (shield) shield.remove();
+          }
+        } catch (e) {}
+      })();
+    </script>
     <div id="root"></div>
   </body>
 </html>
