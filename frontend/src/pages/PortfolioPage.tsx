@@ -992,6 +992,7 @@ export function PortfolioPage() {
                   poses={poseList}
                   scrollProgressRef={heroScrollRef}
                   fullName={profile.full_name}
+                  active={heroRevealed}
                   onActivePoseChange={handleHeroPoseChange}
                 />
               </div>

@@ -36,9 +36,9 @@ function SpiderSplitPanelContent({
   isDark,
   brandMark,
   fullName,
-  digitRef,
-  redEchoRef,
-  blueEchoRef,
+  hundredsRef,
+  tensRef,
+  onesRef,
   pctRef,
   statusRef,
   webGroupRef,
@@ -47,9 +47,9 @@ function SpiderSplitPanelContent({
   isDark: boolean;
   brandMark: string;
   fullName: string;
-  digitRef: React.RefObject<HTMLSpanElement | null>;
-  redEchoRef: React.RefObject<HTMLSpanElement | null>;
-  blueEchoRef: React.RefObject<HTMLSpanElement | null>;
+  hundredsRef: React.RefObject<HTMLSpanElement | null>;
+  tensRef: React.RefObject<HTMLSpanElement | null>;
+  onesRef: React.RefObject<HTMLSpanElement | null>;
   pctRef: React.RefObject<HTMLSpanElement | null>;
   statusRef: React.RefObject<HTMLSpanElement | null>;
   webGroupRef: React.RefObject<HTMLDivElement | null>;
@@ -74,8 +74,8 @@ function SpiderSplitPanelContent({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center will-change-transform"
         style={{
-          opacity: isDark ? 0.18 : 0.14,
-          transform: 'scale(0.88)',
+          opacity: isDark ? 0.2 : 0.14,
+          transform: 'scale(0.9)',
           maskImage: 'radial-gradient(circle at 50% 50%, #000 32%, transparent 80%)',
           WebkitMaskImage: 'radial-gradient(circle at 50% 50%, #000 32%, transparent 80%)',
         }}
@@ -105,7 +105,7 @@ function SpiderSplitPanelContent({
         </svg>
       </div>
 
-      {/* Corner editorial markers */}
+      {/* Corner editorial metadata */}
       <div className="pointer-events-none absolute inset-x-0 top-6 flex items-center justify-between px-5 sm:top-9 sm:px-10 lg:px-14">
         <span
           className="font-mono-meta text-[11px] uppercase tracking-[0.22em]"
@@ -138,41 +138,24 @@ function SpiderSplitPanelContent({
         </span>
       </div>
 
-      {/* Oversized condensed numeric counter sliced cleanly by the horizontal seam */}
+      {/* Fixed-slot condensed counter — zero horizontal digit wobble across 00 -> 100 */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
-        <div className="relative flex items-baseline justify-center">
+        <div
+          className="font-poster relative flex items-baseline justify-center select-none text-[clamp(5.2rem,22vw,13.5rem)] leading-[0.82]"
+          style={{ color: isDark ? '#F5F5F7' : '#0B1120' }}
+        >
           <span
-            ref={redEchoRef}
-            aria-hidden="true"
-            className="font-poster tabular-nums select-none text-[clamp(5.2rem,22vw,13.5rem)] leading-[0.82]"
-            style={{
-              position: 'absolute',
-              color: primaryAccent,
-              opacity: isDark ? 0.5 : 0.38,
-              transform: 'translate3d(-3px, 0, 0)',
-            }}
+            ref={hundredsRef}
+            className="hidden w-[0.44em] text-center"
+            style={{ color: primaryAccent }}
           >
-            00
+            1
           </span>
-          <span
-            ref={blueEchoRef}
-            aria-hidden="true"
-            className="font-poster tabular-nums select-none text-[clamp(5.2rem,22vw,13.5rem)] leading-[0.82]"
-            style={{
-              position: 'absolute',
-              color: isDark ? '#3B82F6' : '#1D4ED8',
-              opacity: isDark ? 0.42 : 0.34,
-              transform: 'translate3d(3px, 0, 0)',
-            }}
-          >
-            00
+          <span ref={tensRef} className="inline-block w-[0.52em] text-center">
+            0
           </span>
-          <span
-            ref={digitRef}
-            className="font-poster relative tabular-nums select-none text-[clamp(5.2rem,22vw,13.5rem)] leading-[0.82]"
-            style={{ color: isDark ? '#F5F5F7' : '#0B1120' }}
-          >
-            00
+          <span ref={onesRef} className="inline-block w-[0.52em] text-center">
+            0
           </span>
         </div>
       </div>
@@ -197,16 +180,16 @@ export function SpiderPreloader({
   const seamBarRef = useRef<HTMLDivElement>(null);
   const seamReticleRef = useRef<HTMLSpanElement>(null);
 
-  const topDigitRef = useRef<HTMLSpanElement>(null);
-  const topRedEchoRef = useRef<HTMLSpanElement>(null);
-  const topBlueEchoRef = useRef<HTMLSpanElement>(null);
+  const topHundredsRef = useRef<HTMLSpanElement>(null);
+  const topTensRef = useRef<HTMLSpanElement>(null);
+  const topOnesRef = useRef<HTMLSpanElement>(null);
   const topPctRef = useRef<HTMLSpanElement>(null);
   const topStatusRef = useRef<HTMLSpanElement>(null);
   const topWebRef = useRef<HTMLDivElement>(null);
 
-  const bottomDigitRef = useRef<HTMLSpanElement>(null);
-  const bottomRedEchoRef = useRef<HTMLSpanElement>(null);
-  const bottomBlueEchoRef = useRef<HTMLSpanElement>(null);
+  const bottomHundredsRef = useRef<HTMLSpanElement>(null);
+  const bottomTensRef = useRef<HTMLSpanElement>(null);
+  const bottomOnesRef = useRef<HTMLSpanElement>(null);
   const bottomPctRef = useRef<HTMLSpanElement>(null);
   const bottomStatusRef = useRef<HTMLSpanElement>(null);
   const bottomWebRef = useRef<HTMLDivElement>(null);
@@ -221,7 +204,7 @@ export function SpiderPreloader({
     onCompleteRef.current = onComplete;
   }, [onRevealStart, onComplete]);
 
-  // Swap out static index.html boot shield seamlessly on mount
+  // Remove static boot shield seamlessly once preloader DOM mounts
   useLayoutEffect(() => {
     document.getElementById('boot-curtain')?.remove();
   }, []);
@@ -242,12 +225,12 @@ export function SpiderPreloader({
     stop();
 
     let cancelled = false;
-    let currentInt = -1;
+    let lastShownInt = -1;
+    let tweenDone = false;
     let assetsReady = false;
-    let phase1Done = false;
     let splitStarted = false;
+    let mainTween: gsap.core.Tween | null = null;
     let holdCall: gsap.core.Tween | null = null;
-    let finishTween: gsap.core.Tween | null = null;
     let splitTl: gsap.core.Timeline | null = null;
 
     const topCurtain = topCurtainRef.current;
@@ -262,32 +245,30 @@ export function SpiderPreloader({
       const intVal = Math.min(100, Math.floor(clamped + 0.0001));
       const ratio = clamped / 100;
 
-      if (intVal !== currentInt) {
-        currentInt = intVal;
-        const label = String(intVal).padStart(2, '0');
-        const pctLabel = `${label}%`;
+      if (intVal !== lastShownInt) {
+        lastShownInt = intVal;
+        const is100 = intVal >= 100;
+        const tensChar = is100 ? '0' : String(Math.floor(intVal / 10));
+        const onesChar = is100 ? '0' : String(intVal % 10);
+        const pctLabel = `${String(intVal).padStart(2, '0')}%`;
 
-        if (topDigitRef.current) topDigitRef.current.textContent = label;
-        if (topRedEchoRef.current) topRedEchoRef.current.textContent = label;
-        if (topBlueEchoRef.current) topBlueEchoRef.current.textContent = label;
-        if (bottomDigitRef.current) bottomDigitRef.current.textContent = label;
-        if (bottomRedEchoRef.current) bottomRedEchoRef.current.textContent = label;
-        if (bottomBlueEchoRef.current) bottomBlueEchoRef.current.textContent = label;
+        if (topHundredsRef.current) {
+          topHundredsRef.current.style.display = is100 ? 'inline-block' : 'none';
+        }
+        if (bottomHundredsRef.current) {
+          bottomHundredsRef.current.style.display = is100 ? 'inline-block' : 'none';
+        }
+        if (topTensRef.current) topTensRef.current.textContent = tensChar;
+        if (topOnesRef.current) topOnesRef.current.textContent = onesChar;
+        if (bottomTensRef.current) bottomTensRef.current.textContent = tensChar;
+        if (bottomOnesRef.current) bottomOnesRef.current.textContent = onesChar;
 
         if (topPctRef.current) topPctRef.current.textContent = pctLabel;
         if (bottomPctRef.current) bottomPctRef.current.textContent = pctLabel;
-
-        const echoVisible = intVal > 0 && intVal < 100;
-        const echoOpacityRed = echoVisible ? (isDark ? '0.52' : '0.38') : '0';
-        const echoOpacityBlue = echoVisible ? (isDark ? '0.42' : '0.34') : '0';
-        if (topRedEchoRef.current) topRedEchoRef.current.style.opacity = echoOpacityRed;
-        if (bottomRedEchoRef.current) bottomRedEchoRef.current.style.opacity = echoOpacityRed;
-        if (topBlueEchoRef.current) topBlueEchoRef.current.style.opacity = echoOpacityBlue;
-        if (bottomBlueEchoRef.current) bottomBlueEchoRef.current.style.opacity = echoOpacityBlue;
       }
 
       if (seamBarRef.current) {
-        seamBarRef.current.style.transform = `scaleX(${Math.max(0.03, ratio).toFixed(4)})`;
+        seamBarRef.current.style.transform = `scaleX(${Math.max(0.02, ratio).toFixed(4)})`;
       }
       if (seamReticleRef.current) {
         const rot = 45 + ratio * 135;
@@ -295,8 +276,8 @@ export function SpiderPreloader({
         seamReticleRef.current.style.transform = `translate3d(-50%, -50%, 0) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
       }
 
-      const webScale = (0.88 + ratio * 0.14).toFixed(4);
-      const webOp = ((isDark ? 0.16 : 0.12) + ratio * (isDark ? 0.18 : 0.14)).toFixed(3);
+      const webScale = (0.9 + ratio * 0.12).toFixed(4);
+      const webOp = ((isDark ? 0.17 : 0.12) + ratio * (isDark ? 0.15 : 0.12)).toFixed(3);
       if (topWebRef.current) {
         topWebRef.current.style.transform = `scale(${webScale})`;
         topWebRef.current.style.opacity = webOp;
@@ -307,8 +288,8 @@ export function SpiderPreloader({
       }
     };
 
-    const runSplitReveal = () => {
-      if (cancelled || splitStarted) return;
+    const trySplit = () => {
+      if (cancelled || splitStarted || !tweenDone || !assetsReady) return;
       splitStarted = true;
 
       if (topStatusRef.current) topStatusRef.current.textContent = 'Stage Ready';
@@ -331,100 +312,95 @@ export function SpiderPreloader({
       splitTl
         .to(seamWrap, {
           opacity: 0,
-          duration: 0.16,
+          duration: 0.18,
           ease: 'power2.out',
         })
-        .set([topCurtain, bottomCurtain], {
-          borderColor: seamAccent,
-        }, 0)
+        .set(
+          [topCurtain, bottomCurtain],
+          { borderColor: seamAccent },
+          0
+        )
         .to(
           topCurtain,
           {
             yPercent: -102,
-            duration: 0.82,
+            duration: 0.85,
             ease: 'expo.inOut',
             force3D: true,
           },
-          0.08
+          0.06
         )
         .to(
           bottomCurtain,
           {
             yPercent: 102,
-            duration: 0.82,
+            duration: 0.85,
             ease: 'expo.inOut',
             force3D: true,
           },
-          0.08
+          0.06
         );
     };
 
-    const finishTo100AndSplit = () => {
-      if (cancelled || !assetsReady || !phase1Done || finishTween) return;
-      finishTween = gsap.to(progressState, {
-        value: 100,
-        duration: 0.34,
-        ease: 'power2.out',
-        onUpdate: () => updateVisuals(progressState.value),
-        onComplete: () => {
-          updateVisuals(100);
-          holdCall = gsap.delayedCall(0.14, runSplitReveal);
-        },
-      });
-    };
-
-    // Wait for fonts + primary hero cutout decode (capped cleanly at 1.8s)
-    const waitAssets = async () => {
-      const promises: Promise<unknown>[] = [];
+    const startFlow = async () => {
+      // Wait briefly for display font readiness before starting count so glyphs never swap mid-count
       if (document.fonts?.ready) {
-        promises.push(document.fonts.ready.catch(() => undefined));
+        await Promise.race([
+          document.fonts.ready.catch(() => undefined),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 260)),
+        ]);
       }
+      if (cancelled) return;
+
+      // Preload primary hero image cleanly in parallel without blocking the count tween
       const initialSrc = initialImageSrcRef.current;
-      if (initialSrc) {
-        promises.push(
-          new Promise<void>((resolve) => {
+      const assetPromise = initialSrc
+        ? new Promise<void>((resolve) => {
             const img = new Image();
-            const done = () => {
+            const finish = () => {
               if (typeof img.decode === 'function') {
                 img.decode().catch(() => undefined).finally(resolve);
               } else {
                 resolve();
               }
             };
-            img.onload = done;
+            img.onload = finish;
             img.onerror = () => resolve();
             img.src = initialSrc;
-            if (img.complete) done();
+            if (img.complete) finish();
           })
-        );
-      }
-      await Promise.race([
-        Promise.all(promises),
-        new Promise<void>((resolve) => window.setTimeout(resolve, 1800)),
-      ]);
-      if (cancelled) return;
-      assetsReady = true;
-      finishTo100AndSplit();
+        : Promise.resolve();
+
+      void Promise.race([
+        assetPromise,
+        new Promise<void>((resolve) => window.setTimeout(resolve, 1900)),
+      ]).then(() => {
+        if (cancelled) return;
+        assetsReady = true;
+        trySplit();
+      });
+
+      // Single continuous unbroken tween 00 -> 100 (zero pauses, zero chunking)
+      mainTween = gsap.to(progressState, {
+        value: 100,
+        duration: 1.45,
+        ease: 'power2.inOut',
+        onUpdate: () => updateVisuals(progressState.value),
+        onComplete: () => {
+          updateVisuals(100);
+          holdCall = gsap.delayedCall(0.12, () => {
+            tweenDone = true;
+            trySplit();
+          });
+        },
+      });
     };
 
-    void waitAssets();
-
-    // Steady, silky GPU-timed initial climb from 00 -> 86
-    const countTween = gsap.to(progressState, {
-      value: 86,
-      duration: 1.05,
-      ease: 'power1.inOut',
-      onUpdate: () => updateVisuals(progressState.value),
-      onComplete: () => {
-        phase1Done = true;
-        finishTo100AndSplit();
-      },
-    });
+    void startFlow();
 
     return () => {
       cancelled = true;
-      countTween.kill();
-      finishTween?.kill();
+      mainTween?.kill();
       holdCall?.kill();
       splitTl?.kill();
       gsap.killTweensOf([progressState, topCurtain, bottomCurtain, seamWrap]);
@@ -458,9 +434,9 @@ export function SpiderPreloader({
           isDark={isDark}
           brandMark={brandMark}
           fullName={fullName}
-          digitRef={topDigitRef}
-          redEchoRef={topRedEchoRef}
-          blueEchoRef={topBlueEchoRef}
+          hundredsRef={topHundredsRef}
+          tensRef={topTensRef}
+          onesRef={topOnesRef}
           pctRef={topPctRef}
           statusRef={topStatusRef}
           webGroupRef={topWebRef}
@@ -481,9 +457,9 @@ export function SpiderPreloader({
           isDark={isDark}
           brandMark={brandMark}
           fullName={fullName}
-          digitRef={bottomDigitRef}
-          redEchoRef={bottomRedEchoRef}
-          blueEchoRef={bottomBlueEchoRef}
+          hundredsRef={bottomHundredsRef}
+          tensRef={bottomTensRef}
+          onesRef={bottomOnesRef}
           pctRef={bottomPctRef}
           statusRef={bottomStatusRef}
           webGroupRef={bottomWebRef}
@@ -501,7 +477,7 @@ export function SpiderPreloader({
           className="h-[1.5px] w-full origin-center will-change-transform"
           style={{
             background: `linear-gradient(90deg, transparent 0%, ${seamAccent} 20%, ${isDark ? '#F5F5F7' : '#1D4ED8'} 50%, ${seamAccent} 80%, transparent 100%)`,
-            transform: 'scaleX(0.03)',
+            transform: 'scaleX(0.02)',
           }}
         />
         <span
