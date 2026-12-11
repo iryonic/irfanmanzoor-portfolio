@@ -12,7 +12,6 @@ export interface EditorialPortraitStageProps {
   poses?: HeroPose[] | null;
   scrollProgressRef?: MutableRefObject<number>;
   fullName: string;
-  active?: boolean;
   onActivePoseChange?: (index: number) => void;
 }
 
@@ -60,7 +59,6 @@ export function EditorialPortraitStage({
   poses = null,
   scrollProgressRef,
   fullName,
-  active = true,
   onActivePoseChange,
 }: EditorialPortraitStageProps) {
   const { theme } = useTheme();
@@ -100,8 +98,6 @@ export function EditorialPortraitStage({
   }, [poses]);
 
   useEffect(() => {
-    if (!active) return;
-
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
     let disposed = false;
@@ -256,7 +252,7 @@ export function EditorialPortraitStage({
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('mouseleave', onWindowMouseLeave);
     };
-  }, [active, effectivePoses, scrollProgressRef, theme]);
+  }, [effectivePoses, scrollProgressRef, theme]);
 
   return (
     <div
@@ -360,7 +356,7 @@ export function EditorialPortraitStage({
               <img
                 src={pose.resolvedImage}
                 alt={`${fullName} — ${pose.label}`}
-                loading={idx === 0 ? 'eager' : 'lazy'}
+                loading="eager"
                 decoding="async"
                 draggable={false}
                 style={{ filter: imgShadow }}
