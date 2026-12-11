@@ -23,8 +23,8 @@ interface PoseAlignment {
 
 const POSE_ALIGNMENT_MAP: Record<string, PoseAlignment> = {
   studio: { scale: 1.0, offsetX: 0, offsetY: 0 },
-  hood: { scale: 0.99, offsetX: 0, offsetY: 0 },
-  street: { scale: 0.935, offsetX: -2.0, offsetY: 0.4 },
+  hood: { scale: 1.01, offsetX: 1.2, offsetY: 0 },
+  street: { scale: 0.98, offsetX: 1.0, offsetY: 0 },
 };
 
 const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
@@ -224,7 +224,7 @@ export function EditorialPortraitStage({
           const wOut = 1 - tMix;
           const blurOut = prefersReducedMotion ? 0 : transPeak * 4.5;
           const scaleOut = align.scale * (prefersReducedMotion ? 1 : 1 - tMix * 0.042);
-          const xOut = align.offsetX - (prefersReducedMotion ? 0 : tMix * 2.2);
+          const xOut = align.offsetX - (prefersReducedMotion ? 0 : tMix * 0.8);
           const yOut = align.offsetY + (prefersReducedMotion ? 0 : tMix * 0.8);
 
           el.style.opacity = wOut.toFixed(4);
@@ -240,7 +240,7 @@ export function EditorialPortraitStage({
           const blurIn = prefersReducedMotion ? 0 : (1 - tMix) * transPeak * 3.5;
           const topInset = prefersReducedMotion ? 0 : (1 - tMix) * 14;
           const scaleIn = align.scale * (prefersReducedMotion ? 1 : 1.045 - tMix * 0.045);
-          const xIn = align.offsetX + (prefersReducedMotion ? 0 : (1 - tMix) * 2.4);
+          const xIn = align.offsetX + (prefersReducedMotion ? 0 : (1 - tMix) * 0.9);
           const yIn = align.offsetY + (prefersReducedMotion ? 0 : (1 - tMix) * 1.6);
 
           el.style.opacity = wIn.toFixed(4);
@@ -340,16 +340,16 @@ export function EditorialPortraitStage({
       />
 
       {/* Center portrait runway */}
-      <div className="pointer-events-none relative mx-auto flex h-full w-full max-w-[680px] items-end justify-center lg:max-w-[760px]">
+      <div className="pointer-events-none relative mx-auto flex h-full w-full max-w-[680px] items-end justify-center lg:max-w-[780px]">
         <div
           ref={rigRef}
           className="relative flex h-full w-full items-end justify-center will-change-transform"
-          style={{ transformOrigin: '50% 82%' }}
+          style={{ transformOrigin: '50% 90%' }}
         >
           {/* Soft floor contact shadow anchoring sneakers to the baseline */}
           <div
             ref={floorShadowRef}
-            className="pointer-events-none absolute bottom-[1.2%] left-1/2 h-[3.5%] w-[36%] -translate-x-1/2 rounded-full blur-md sm:w-[32%]"
+            className="pointer-events-none absolute bottom-[1.2%] left-1/2 h-[3.5%] w-[44%] -translate-x-1/2 rounded-full blur-md sm:w-[36%] lg:w-[32%]"
             style={{
               background:
                 theme === 'dark'
@@ -379,7 +379,7 @@ export function EditorialPortraitStage({
                 loading="eager"
                 decoding="async"
                 draggable={false}
-                className="h-[96%] w-full object-contain object-bottom will-change-[filter] sm:h-[98%] lg:h-[92%] lg:max-h-[820px]"
+                className="h-[105%] w-full object-contain object-bottom will-change-[filter] sm:h-[104%] lg:h-[93%] lg:max-h-[840px]"
               />
             </div>
           ))}

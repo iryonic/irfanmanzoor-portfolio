@@ -862,11 +862,11 @@ export function PortfolioPage() {
           className={`relative ${poseList.length > 1 ? 'min-h-[195svh] sm:min-h-[210svh] lg:min-h-[225svh]' : 'min-h-[100svh]'}`}
           style={{ backgroundColor: 'var(--bg-page)' }}
         >
-          <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden pt-16 pb-6 sm:pt-24 sm:pb-10 lg:pb-12">
-            {/* Mobile: dedicated upper portrait stage; Desktop: full-viewport overlay */}
-            <div className="relative h-[43svh] w-full sm:h-[52svh] lg:static lg:h-auto">
+          <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden pt-[58px] pb-4 sm:pt-20 sm:pb-8 lg:pt-24 lg:pb-12">
+            {/* Mobile: expanded flex-1 centered portrait stage; Desktop: full-viewport overlay */}
+            <div className="relative mx-auto flex-1 min-h-[300px] w-full sm:min-h-[400px] lg:static lg:flex-none lg:h-auto">
               {/* Edge-to-edge giant condensed display title UNDER the portrait */}
-              <div className="pointer-events-none relative z-[1] w-full overflow-hidden px-4 pt-1 text-center sm:px-8 sm:pt-2 lg:px-14 lg:pt-3">
+              <div className="pointer-events-none relative z-[1] w-full overflow-hidden px-4 pt-3 text-center sm:px-8 sm:pt-4 lg:px-14 lg:pt-3">
                 <div className="hero-poster-word origin-center will-change-transform">
                   <AnimatePresence mode="wait" initial={false} custom={heroState.direction}>
                     <motion.p
@@ -917,10 +917,10 @@ export function PortfolioPage() {
               </div>
             </div>
 
-            {/* Left foreground Hero block (stacked cleanly below stage on mobile; docked bottom-left on desktop) */}
-            <div className="hero-side-col pointer-events-none relative z-10 w-full px-5 pt-3 sm:px-8 sm:pt-6 lg:mt-auto lg:px-14 lg:pt-8 xl:px-20">
-              <div className="grid items-end gap-8 lg:grid-cols-12">
-                <div className="hero-fade-reveal space-y-4 sm:space-y-5 lg:col-span-5 xl:col-span-4">
+            {/* Left foreground Hero block (compact below stage on mobile; docked bottom-left on desktop) */}
+            <div className="hero-side-col pointer-events-none relative z-10 w-full shrink-0 px-5 pt-2 sm:px-8 sm:pt-4 lg:mt-auto lg:px-14 lg:pt-8 xl:px-20">
+              <div className="grid items-end gap-6 lg:grid-cols-12 lg:gap-8">
+                <div className="hero-fade-reveal space-y-3 sm:space-y-4 lg:col-span-5 lg:space-y-5 xl:col-span-4">
                   <AnimatePresence mode="wait" initial={false} custom={heroState.direction}>
                     <motion.div
                       key={safeHeroIdx}
@@ -947,11 +947,11 @@ export function PortfolioPage() {
                       initial="enter"
                       animate="center"
                       exit="exit"
-                      className="space-y-4 sm:space-y-5"
+                      className="space-y-3 sm:space-y-4 lg:space-y-5"
                     >
                       <div>
                         <h1
-                          className="font-poster text-[44px] leading-[0.84] sm:text-[68px] lg:text-[92px] xl:text-[112px]"
+                          className="font-poster text-[38px] leading-[0.86] sm:text-[62px] lg:text-[92px] xl:text-[112px]"
                           style={{ color: 'var(--text-primary)' }}
                         >
                           {heroCopy.headingLines.map((line, lineIdx) => (
@@ -964,11 +964,11 @@ export function PortfolioPage() {
                       </div>
 
                       <ul
-                        className="max-w-md divide-y border-y text-[13px] sm:text-[15px]"
+                        className="max-w-md divide-y border-y text-[12.5px] sm:text-[14px] lg:text-[15px]"
                         style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
                       >
                         {heroCopy.detailLines.map((detail, dIdx) => (
-                          <li key={`${dIdx}-${detail}`} className="truncate py-1.5 font-medium sm:py-2">
+                          <li key={`${dIdx}-${detail}`} className="truncate py-1 font-medium sm:py-1.5 lg:py-2">
                             {detail}
                           </li>
                         ))}
