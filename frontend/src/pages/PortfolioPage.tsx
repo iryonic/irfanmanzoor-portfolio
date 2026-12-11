@@ -24,6 +24,7 @@ import { Navbar } from '../components/layout/Navbar';
 import { ProjectModal } from '../components/projects/ProjectModal';
 import { ProjectPreview } from '../components/projects/ProjectPreview';
 import { SpiderCornerWeb } from '../components/ui/SpiderCornerWeb';
+import { SpiderPreloader } from '../components/ui/SpiderPreloader';
 import { useLenis } from '../context/useLenis';
 import { api } from '../lib/api';
 import { cachePortfolio, getInitialPortfolio } from '../lib/defaultPortfolio';
@@ -44,8 +45,10 @@ const STACK_NOTES: Record<string, string> = {
 
 export function PortfolioPage() {
   const [data, setData] = useState<PortfolioPayload>(() => getInitialPortfolio());
+  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [heroRevealed, setHeroRevealed] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('hero');
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const activeSectionRef = useRef<string>('hero');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [timelineTab, setTimelineTab] = useState<'all' | 'work' | 'education'>('all');
@@ -53,6 +56,14 @@ export function PortfolioPage() {
     index: 0,
     direction: 1,
   });
+
+  const handleRevealStart = useCallback(() => {
+    setHeroRevealed(true);
+  }, []);
+
+  const handlePreloaderComplete = useCallback(() => {
+    setPreloaderDone(true);
+  }, []);
 
   const handleHeroPoseChange = useCallback((nextIdx: number) => {
     setHeroState((prev) =>
@@ -107,24 +118,54 @@ export function PortfolioPage() {
   }, [selectedProject, stopLenis, startLenis]);
 
   useEffect(() => {
-    const onScroll = () => {
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docHeight > 0 ? window.scrollY / docHeight : 0);
+    let sectionOffsets: { id: string; top: number }[] = [];
 
-      const triggerY = window.scrollY + window.innerHeight * 0.35;
-      let current: string = 'hero';
-      for (const id of SECTION_IDS) {
+    const measureSections = () => {
+      sectionOffsets = SECTION_IDS.map((id) => {
         const el = document.getElementById(id);
-        if (el && el.offsetTop <= triggerY) {
-          current = id;
-        }
-      }
-      setActiveSection(current);
+        return { id, top: el ? el.offsetTop : Number.MAX_SAFE_INTEGER };
+      });
     };
 
-    onScroll();
+    const syncActiveSection = () => {
+      const triggerY = window.scrollY + window.innerHeight * 0.35;
+      let current: string = 'hero';
+      for (let i = 0; i < sectionOffsets.length; i++) {
+        if (sectionOffsets[i].top <= triggerY) {
+          current = sectionOffsets[i].id;
+        }
+      }
+      if (current !== activeSectionRef.current) {
+        activeSectionRef.current = current;
+        setActiveSection(current);
+      }
+    };
+
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        syncActiveSection();
+      });
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      measureSections();
+      syncActiveSection();
+    });
+    resizeObserver.observe(document.documentElement);
+
+    measureSections();
+    syncActiveSection();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', measureSections, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measureSections);
+    };
   }, []);
 
   const categories = useMemo(() => {
@@ -174,7 +215,7 @@ export function PortfolioPage() {
         (context) => {
           const isMobile = Boolean(context.conditions?.mobile);
 
-          const introTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+          const introTl = gsap.timeline({ delay: 1.22, defaults: { ease: 'power3.out' } });
           introTl
             .fromTo(
               '.hero-poster-word',
@@ -201,18 +242,18 @@ export function PortfolioPage() {
 
           gsap.fromTo(
             '.hero-poster-word',
-            { y: 0, scale: 1, letterSpacing: '-0.035em', opacity: 1 },
+            { y: 0, scale: 1, opacity: 1 },
             {
               y: isMobile ? -14 : -36,
               scale: isMobile ? 1.025 : 1.055,
-              letterSpacing: '-0.015em',
               opacity: 0.72,
               ease: 'none',
+              force3D: true,
               scrollTrigger: {
                 trigger: '#hero',
                 start: 'top top',
                 end: 'bottom bottom',
-                scrub: 0.5,
+                scrub: 0.35,
               },
             }
           );
@@ -221,11 +262,12 @@ export function PortfolioPage() {
             y: isMobile ? -10 : -24,
             opacity: 0.25,
             ease: 'none',
+            force3D: true,
             scrollTrigger: {
               trigger: '#hero',
               start: '75% bottom',
               end: 'bottom top',
-              scrub: 0.55,
+              scrub: 0.35,
             },
           });
 
@@ -846,10 +888,18 @@ export function PortfolioPage() {
 
   return (
     <div ref={pageRef} className="min-h-screen">
+      {!preloaderDone && (
+        <SpiderPreloader
+          brandMark={profile.brand_mark}
+          fullName={profile.full_name}
+          onRevealStart={handleRevealStart}
+          onComplete={handlePreloaderComplete}
+        />
+      )}
+
       <Navbar
         brandMark={profile.brand_mark}
         activeSection={activeSection}
-        scrollProgress={scrollProgress}
         email={profile.email}
         githubUrl={profile.github_url}
         linkedinUrl={profile.linkedin_url}
@@ -862,11 +912,21 @@ export function PortfolioPage() {
           className={`relative ${poseList.length > 1 ? 'min-h-[195svh] sm:min-h-[210svh] lg:min-h-[225svh]' : 'min-h-[100svh]'}`}
           style={{ backgroundColor: 'var(--bg-page)' }}
         >
-          <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden pt-[58px] pb-4 sm:pt-20 sm:pb-8 lg:pt-24 lg:pb-12">
+          <div
+            className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden pt-[58px] pb-4 sm:pt-20 sm:pb-8 lg:pt-24 lg:pb-12"
+            style={
+              preloaderDone
+                ? undefined
+                : {
+                    transform: heroRevealed ? 'scale(1)' : 'scale(1.03)',
+                    transition: 'transform 760ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  }
+            }
+          >
             {/* Mobile: expanded flex-1 centered portrait stage; Desktop: full-viewport overlay */}
             <div className="relative mx-auto flex-1 min-h-[300px] w-full sm:min-h-[400px] lg:static lg:flex-none lg:h-auto">
               {/* Edge-to-edge giant condensed display title UNDER the portrait */}
-              <div className="pointer-events-none relative z-[1] w-full overflow-hidden px-4 pt-3 text-center sm:px-8 sm:pt-4 lg:px-14 lg:pt-3">
+              <div className="pointer-events-none relative z-[1] w-full overflow-hidden px-4 pt-4 text-center sm:px-8 sm:pt-4 lg:px-14 lg:pt-3 top-[10%]">
                 <div className="hero-poster-word origin-center will-change-transform">
                   <AnimatePresence mode="wait" initial={false} custom={heroState.direction}>
                     <motion.p
@@ -897,7 +957,7 @@ export function PortfolioPage() {
                       initial="enter"
                       animate="center"
                       exit="exit"
-                      className="font-poster select-none text-[clamp(3.6rem,14.5vw,15rem)]"
+                      className="font-poster select-none text-[clamp(4rem,14.5vw,15rem)] tracking-[2px]"
                       style={{ color: 'var(--accent)' }}
                     >
                       {heroCopy.posterText}

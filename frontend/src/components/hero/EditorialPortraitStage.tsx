@@ -68,9 +68,12 @@ export function EditorialPortraitStage({
   const webLayerRef = useRef<HTMLDivElement>(null);
   const floorShadowRef = useRef<HTMLDivElement>(null);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
   const activeIdxRef = useRef(0);
   const onActivePoseChangeRef = useRef(onActivePoseChange);
+  const imgShadow =
+    theme === 'dark'
+      ? 'drop-shadow(0 20px 36px rgba(0, 0, 0, 0.64))'
+      : 'drop-shadow(0 18px 28px rgba(10, 10, 12, 0.14))';
 
   useEffect(() => {
     onActivePoseChangeRef.current = onActivePoseChange;
@@ -192,20 +195,9 @@ export function EditorialPortraitStage({
         floorShadowRef.current.style.transform = `translate3d(${sx.toFixed(1)}px, 0, 0) scale(${(1 + smoothT * 0.04).toFixed(3)})`;
       }
 
-      // 4. Creative multi-layer shutter wipe + depth focus-pull + Spider-Verse kinetic chromatic echo
-      const baseShadow =
-        theme === 'dark'
-          ? 'drop-shadow(0 20px 36px rgba(0, 0, 0, 0.64))'
-          : 'drop-shadow(0 18px 28px rgba(10, 10, 12, 0.14))';
-      const spiderEcho =
-        !prefersReducedMotion && transPeak > 0.04
-          ? ` drop-shadow(${(-3.2 * transPeak).toFixed(1)}px 0 0 rgba(239, 43, 60, ${(0.30 * transPeak).toFixed(2)})) drop-shadow(${(3.2 * transPeak).toFixed(1)}px 0 0 rgba(29, 78, 216, ${(0.26 * transPeak).toFixed(2)}))`
-          : '';
-      const activeCompositeShadow = `${baseShadow}${spiderEcho}`;
-
+      // 4. Pure GPU shutter wipe + depth focus-pull (zero dynamic per-frame filter reflow)
       for (let i = 0; i < count; i++) {
         const el = layerRefs.current[i];
-        const img = imgRefs.current[i];
         if (!el) continue;
 
         const align = effectivePoses[i].align;
@@ -216,13 +208,11 @@ export function EditorialPortraitStage({
           el.style.zIndex = '2';
           el.style.visibility = 'visible';
           el.style.transform = `translate3d(${align.offsetX}%, ${align.offsetY}%, 0) scale(${align.scale})`;
-          if (img) img.style.filter = baseShadow;
           continue;
         }
 
         if (i === baseIdx) {
           const wOut = 1 - tMix;
-          const blurOut = prefersReducedMotion ? 0 : transPeak * 4.5;
           const scaleOut = align.scale * (prefersReducedMotion ? 1 : 1 - tMix * 0.042);
           const xOut = align.offsetX - (prefersReducedMotion ? 0 : tMix * 0.8);
           const yOut = align.offsetY + (prefersReducedMotion ? 0 : tMix * 0.8);
@@ -232,12 +222,8 @@ export function EditorialPortraitStage({
           el.style.zIndex = '1';
           el.style.visibility = wOut > 0.004 ? 'visible' : 'hidden';
           el.style.transform = `translate3d(${xOut.toFixed(2)}%, ${yOut.toFixed(2)}%, 0) scale(${scaleOut.toFixed(4)})`;
-          if (img) {
-            img.style.filter = blurOut > 0.1 ? `${activeCompositeShadow} blur(${blurOut.toFixed(1)}px)` : activeCompositeShadow;
-          }
         } else if (i === baseIdx + 1) {
           const wIn = tMix;
-          const blurIn = prefersReducedMotion ? 0 : (1 - tMix) * transPeak * 3.5;
           const topInset = prefersReducedMotion ? 0 : (1 - tMix) * 14;
           const scaleIn = align.scale * (prefersReducedMotion ? 1 : 1.045 - tMix * 0.045);
           const xIn = align.offsetX + (prefersReducedMotion ? 0 : (1 - tMix) * 0.9);
@@ -248,9 +234,6 @@ export function EditorialPortraitStage({
           el.style.zIndex = '2';
           el.style.visibility = wIn > 0.004 ? 'visible' : 'hidden';
           el.style.transform = `translate3d(${xIn.toFixed(2)}%, ${yIn.toFixed(2)}%, 0) scale(${scaleIn.toFixed(4)})`;
-          if (img) {
-            img.style.filter = blurIn > 0.1 ? `${activeCompositeShadow} blur(${blurIn.toFixed(1)}px)` : activeCompositeShadow;
-          }
         } else {
           el.style.opacity = '0';
           el.style.clipPath = 'inset(0% 0% 0% 0%)';
@@ -371,15 +354,13 @@ export function EditorialPortraitStage({
               }}
             >
               <img
-                ref={(node) => {
-                  imgRefs.current[idx] = node;
-                }}
                 src={pose.resolvedImage}
                 alt={`${fullName} — ${pose.label}`}
                 loading="eager"
                 decoding="async"
                 draggable={false}
-                className="h-[105%] w-full object-contain object-bottom will-change-[filter] sm:h-[104%] lg:h-[93%] lg:max-h-[840px]"
+                style={{ filter: imgShadow }}
+                className="h-[105%] w-full object-contain object-bottom sm:h-[104%] lg:h-[93%] lg:max-h-[840px]"
               />
             </div>
           ))}

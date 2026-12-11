@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { LenisContext } from './useLenis';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export function LenisProvider({
   children,
@@ -28,10 +29,10 @@ export function LenisProvider({
     }
 
     const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.085,
       smoothWheel: true,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 0.92,
+      touchMultiplier: 1.2,
     });
 
     lenisRef.current = lenis;
@@ -53,7 +54,7 @@ export function LenisProvider({
 
   const scrollTo = useCallback((target: string | number | HTMLElement, offset = -80) => {
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, { offset, duration: 1.05 });
+      lenisRef.current.scrollTo(target, { offset, duration: 0.95 });
       return;
     }
     if (typeof target === 'string') {

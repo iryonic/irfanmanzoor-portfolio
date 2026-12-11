@@ -1,6 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLenis } from '../../context/useLenis';
 import { SpiderCornerWeb } from '../ui/SpiderCornerWeb';
@@ -9,7 +9,6 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 interface NavbarProps {
   brandMark: string;
   activeSection: string;
-  scrollProgress: number;
   email: string;
   githubUrl: string | null;
   linkedinUrl: string | null;
@@ -27,7 +26,6 @@ const NAV_ITEMS = [
 export function Navbar({
   brandMark,
   activeSection,
-  scrollProgress,
   email,
   githubUrl,
   linkedinUrl,
@@ -35,13 +33,77 @@ export function Navbar({
   const { scrollTo, stop, start } = useLenis();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
+  const progressWrapRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const progressDiamondRef = useRef<HTMLSpanElement>(null);
+  const trackWidthRef = useRef(0);
+  const maxScrollRef = useRef(0);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    onScroll();
+    const measure = () => {
+      trackWidthRef.current = progressWrapRef.current?.clientWidth ?? window.innerWidth;
+      maxScrollRef.current = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+    };
+
+    const syncScroll = () => {
+      const y = window.scrollY;
+      const isScrolled = y > 20;
+      if (isScrolled !== scrolledRef.current) {
+        scrolledRef.current = isScrolled;
+        setScrolled(isScrolled);
+      }
+
+      if (maxScrollRef.current <= 0) {
+        maxScrollRef.current = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+      }
+      const p = maxScrollRef.current > 0 ? Math.min(1, Math.max(0, y / maxScrollRef.current)) : 0;
+
+      if (progressWrapRef.current) {
+        progressWrapRef.current.style.opacity = p > 0.01 && !menuOpen ? '1' : '0';
+      }
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+      }
+      if (progressDiamondRef.current) {
+        const w = trackWidthRef.current || window.innerWidth;
+        const x = Math.max(4, Math.min(w - 4, p * w));
+        progressDiamondRef.current.style.transform = `translate3d(${x.toFixed(1)}px, -50%, 0) rotate(45deg)`;
+      }
+    };
+
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        syncScroll();
+      });
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      measure();
+      syncScroll();
+    });
+    resizeObserver.observe(document.documentElement);
+
+    measure();
+    syncScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (menuOpen) {
@@ -125,24 +187,27 @@ export function Navbar({
 
         {/* Web-shooter silk thread scroll tracker */}
         <div
+          ref={progressWrapRef}
           className="relative h-[2px] w-full transition-opacity duration-200"
-          style={{ opacity: scrollProgress > 0.01 && !menuOpen ? 1 : 0 }}
+          style={{ opacity: 0 }}
         >
           <div
-            className="h-full w-full origin-left"
+            ref={progressBarRef}
+            className="h-full w-full origin-left will-change-transform"
             style={{
               backgroundColor: 'var(--accent)',
-              transform: `scaleX(${Math.max(0, Math.min(1, scrollProgress))})`,
+              transform: 'scaleX(0)',
             }}
           />
           <span
+            ref={progressDiamondRef}
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border"
+            className="pointer-events-none absolute left-0 top-1/2 h-2 w-2 -ml-1 border will-change-transform"
             style={{
-              left: `${Math.max(0.5, Math.min(99.5, scrollProgress * 100))}%`,
               backgroundColor: 'var(--bg-page)',
               borderColor: 'var(--accent)',
               boxShadow: '0 0 8px var(--accent)',
+              transform: 'translate3d(4px, -50%, 0) rotate(45deg)',
             }}
           />
         </div>
