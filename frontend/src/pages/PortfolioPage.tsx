@@ -25,6 +25,7 @@ import { ProjectModal } from '../components/projects/ProjectModal';
 import { ProjectPreview } from '../components/projects/ProjectPreview';
 import { SocialPlatformIcon } from '../components/ui/SocialPlatformIcon';
 import { SpiderCornerWeb } from '../components/ui/SpiderCornerWeb';
+import { SpiderCursor } from '../components/ui/SpiderCursor';
 import { SpiderPreloader } from '../components/ui/SpiderPreloader';
 import { useLenis } from '../context/useLenis';
 import { api } from '../lib/api';
@@ -909,6 +910,8 @@ export function PortfolioPage() {
 
   return (
     <div ref={pageRef} className="min-h-screen">
+      <SpiderCursor enabled={heroRevealed} />
+
       {!preloaderDone && (
         <SpiderPreloader
           brandMark={profile.brand_mark}

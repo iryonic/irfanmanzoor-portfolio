@@ -153,6 +153,24 @@ html.dark {
   background: var(--accent);
 }
 
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  html.spider-cursor-active,
+  html.spider-cursor-active body,
+  html.spider-cursor-active a,
+  html.spider-cursor-active button,
+  html.spider-cursor-active [role='button'],
+  html.spider-cursor-active summary,
+  html.spider-cursor-active label {
+    cursor: none !important;
+  }
+
+  html.spider-cursor-active input,
+  html.spider-cursor-active textarea,
+  html.spider-cursor-active select {
+    cursor: text !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spider-web-stroke {
     stroke-dashoffset: 0 !important;
