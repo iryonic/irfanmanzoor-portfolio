@@ -22,6 +22,20 @@ export const DEFAULT_PORTFOLIO: PortfolioPayload = {
     github_url: 'https://github.com',
     linkedin_url: 'https://linkedin.com',
     website_url: null,
+    social_links: [
+      {
+        id: 'social-github',
+        platform: 'github',
+        label: 'GitHub',
+        url: 'https://github.com',
+      },
+      {
+        id: 'social-linkedin',
+        platform: 'linkedin',
+        label: 'LinkedIn',
+        url: 'https://linkedin.com',
+      },
+    ],
     resume_url: null,
     languages: ['English', 'Urdu', 'Kashmiri'],
     hero_model_type: 'depth_rig',

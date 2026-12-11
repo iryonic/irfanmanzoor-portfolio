@@ -15,6 +15,28 @@ export interface HeroPose {
   offset_y?: number;
 }
 
+export type SocialPlatform =
+  | 'github'
+  | 'linkedin'
+  | 'x'
+  | 'instagram'
+  | 'youtube'
+  | 'whatsapp'
+  | 'telegram'
+  | 'discord'
+  | 'dribbble'
+  | 'behance'
+  | 'codepen'
+  | 'website'
+  | 'custom';
+
+export interface SocialLinkItem {
+  id: string;
+  platform: SocialPlatform | string;
+  label: string;
+  url: string;
+}
+
 export interface PortfolioProfile {
   id: number;
   full_name: string;
@@ -34,6 +56,7 @@ export interface PortfolioProfile {
   github_url: string | null;
   linkedin_url: string | null;
   website_url: string | null;
+  social_links: SocialLinkItem[] | null;
   resume_url: string | null;
   languages: string[] | null;
   hero_model_type: 'depth_rig' | 'glb';

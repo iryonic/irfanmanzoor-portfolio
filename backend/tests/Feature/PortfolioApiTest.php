@@ -129,12 +129,19 @@ class PortfolioApiTest extends TestCase
                 'offset_y' => 0.5,
             ],
         ];
+        $customSocialLinks = [
+            ['id' => 's1', 'platform' => 'github', 'label' => 'GitHub', 'url' => 'https://github.com/iryonic'],
+            ['id' => 's2', 'platform' => 'linkedin', 'label' => 'LinkedIn', 'url' => 'https://linkedin.com/in/irfanmanzoor'],
+            ['id' => 's3', 'platform' => 'x', 'label' => 'X / Twitter', 'url' => 'https://x.com/iryonic'],
+            ['id' => 's4', 'platform' => 'instagram', 'label' => 'Instagram', 'url' => 'https://instagram.com/iryonic'],
+        ];
         $this->putJson('/api/admin/profile', array_merge($profile, [
             'full_name' => 'Irfan Manzoor',
             'hero_poster_text' => 'IrOny',
             'about_image_url' => $aboutUpload->json('url'),
             'about_hover_image_url' => $heroUpload->json('url'),
             'hero_poses' => $customPoses,
+            'social_links' => $customSocialLinks,
         ]), $headers)
             ->assertOk()
             ->assertJsonPath('profile.full_name', 'Irfan Manzoor')
@@ -144,7 +151,9 @@ class PortfolioApiTest extends TestCase
             ->assertJsonPath('profile.hero_poses.0.label', 'Editorial Suit')
             ->assertJsonPath('profile.hero_poses.0.poster_text', 'IRONY')
             ->assertJsonPath('profile.hero_poses.0.hero_heading', "Based From\nKashmir")
-            ->assertJsonCount(3, 'profile.hero_poses.0.hero_lines');
+            ->assertJsonCount(3, 'profile.hero_poses.0.hero_lines')
+            ->assertJsonCount(4, 'profile.social_links')
+            ->assertJsonPath('profile.social_links.2.platform', 'x');
 
         $this->getJson('/api/portfolio')
             ->assertOk()
@@ -155,7 +164,9 @@ class PortfolioApiTest extends TestCase
             ->assertJsonPath('profile.hero_poses.0.poster_text', 'IRONY')
             ->assertJsonPath('profile.hero_poses.0.image_url', $heroUpload->json('url'))
             ->assertJsonPath('profile.hero_poses.0.hero_lines.0', 'Hyderpora, J&K')
-            ->assertJsonPath('profile.hero_poses.0.scale', 0.96);
+            ->assertJsonPath('profile.hero_poses.0.scale', 0.96)
+            ->assertJsonCount(4, 'profile.social_links')
+            ->assertJsonPath('profile.social_links.3.url', 'https://instagram.com/iryonic');
     }
 
     public function test_spa_entrypoint_serves_built_react_bundle(): void

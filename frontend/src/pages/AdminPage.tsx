@@ -26,6 +26,7 @@ import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { api, getAuthToken, setAuthToken } from '../lib/api';
 import { BUILTIN_ABOUT_CHOICES, BUILTIN_HERO_CHOICES, DEFAULT_POSES, resolveHeroAsset, resolvePoseContent } from '../lib/heroAssets';
+import { getSocialEditorLinks, getSocialPlatformMeta, SOCIAL_PLATFORM_PRESETS } from '../lib/socialLinks';
 import type {
   AdminUser,
   ContactMessageItem,
@@ -34,6 +35,7 @@ import type {
   PortfolioProfile,
   ProjectItem,
   SkillItem,
+  SocialLinkItem,
 } from '../types/portfolio';
 
 type AdminTab = 'overview' | 'profile' | 'projects' | 'experiences' | 'skills' | 'messages' | 'security';
@@ -497,8 +499,6 @@ export function AdminPage() {
                 <Field label="Email" value={profile.email} onChange={(v) => setProfile({ ...profile, email: v })} />
                 <Field label="Phone" value={profile.phone || ''} onChange={(v) => setProfile({ ...profile, phone: v })} />
                 <Field label="Location" value={profile.location || ''} onChange={(v) => setProfile({ ...profile, location: v })} />
-                <Field label="GitHub URL" value={profile.github_url || ''} onChange={(v) => setProfile({ ...profile, github_url: v })} />
-                <Field label="LinkedIn URL" value={profile.linkedin_url || ''} onChange={(v) => setProfile({ ...profile, linkedin_url: v })} />
                 <div>
                   <label className="block text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
                     Resume PDF URL / Upload
@@ -541,6 +541,235 @@ export function AdminPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Dynamic Social Accounts & Profile Links Manager */}
+              {(() => {
+                const socialList = getSocialEditorLinks(profile);
+                const syncSocialLinks = (next: SocialLinkItem[]) => {
+                  const pickUrl = (platformKey: string) => {
+                    const found = next.find((item) => item.platform === platformKey && item.url.trim() !== '');
+                    return found ? found.url.trim() : null;
+                  };
+                  setProfile({
+                    ...profile,
+                    social_links: next,
+                    github_url: pickUrl('github'),
+                    linkedin_url: pickUrl('linkedin'),
+                    website_url: pickUrl('website'),
+                  });
+                };
+
+                const addSocialPreset = (platformKey: string) => {
+                  const meta = getSocialPlatformMeta(platformKey);
+                  const nextItem: SocialLinkItem = {
+                    id: `social-${platformKey}-${Date.now()}`,
+                    platform: meta.key,
+                    label: meta.label,
+                    url: '',
+                  };
+                  syncSocialLinks([...socialList, nextItem]);
+                };
+
+                const patchSocial = (idx: number, patch: Partial<SocialLinkItem>) => {
+                  syncSocialLinks(socialList.map((item, i) => (i === idx ? { ...item, ...patch } : item)));
+                };
+
+                const moveSocial = (idx: number, delta: -1 | 1) => {
+                  const target = idx + delta;
+                  if (target < 0 || target >= socialList.length) return;
+                  const copy = [...socialList];
+                  const [moved] = copy.splice(idx, 1);
+                  copy.splice(target, 0, moved);
+                  syncSocialLinks(copy);
+                };
+
+                const removeSocial = (idx: number) => {
+                  syncSocialLinks(socialList.filter((_, i) => i !== idx));
+                };
+
+                return (
+                  <div
+                    className="rounded-[12px] border p-4 sm:p-5"
+                    style={{
+                      backgroundColor: 'var(--bg-page)',
+                      borderColor: 'var(--border-hairline)',
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-[14px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                          Social Accounts &amp; Links
+                        </h3>
+                        <p className="mt-0.5 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                          Add GitHub, LinkedIn, X, Instagram, YouTube, WhatsApp, Telegram, or custom links — shown in Menu &amp; Contact.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addSocialPreset('custom')}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border px-3 text-[12px] font-medium"
+                        style={{
+                          backgroundColor: 'var(--bg-surface)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <Plus size={13} />
+                        Add link
+                      </button>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {SOCIAL_PLATFORM_PRESETS.filter((p) => p.key !== 'custom').map((preset) => (
+                        <button
+                          key={preset.key}
+                          type="button"
+                          onClick={() => addSocialPreset(preset.key)}
+                          className="rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors"
+                          style={{
+                            backgroundColor: 'var(--bg-surface)',
+                            borderColor: 'var(--border-hairline)',
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          + {preset.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {socialList.length === 0 ? (
+                      <p className="mt-4 text-[13px]" style={{ color: 'var(--text-muted)' }}>
+                        No social links added yet. Click any platform above to add one.
+                      </p>
+                    ) : (
+                      <div className="mt-4 space-y-2.5">
+                        {socialList.map((item, idx) => {
+                          const meta = getSocialPlatformMeta(item.platform);
+                          return (
+                            <div
+                              key={item.id || idx}
+                              className="grid gap-2.5 rounded-[10px] border p-3 sm:grid-cols-12 sm:items-end"
+                              style={{
+                                backgroundColor: 'var(--bg-surface)',
+                                borderColor: 'var(--border-hairline)',
+                              }}
+                            >
+                              <div className="sm:col-span-3">
+                                <label className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                                  Platform
+                                </label>
+                                <select
+                                  value={item.platform}
+                                  onChange={(e) => {
+                                    const nextMeta = getSocialPlatformMeta(e.target.value);
+                                    const wasDefaultLabel = item.label === meta.label || !item.label.trim();
+                                    patchSocial(idx, {
+                                      platform: e.target.value,
+                                      label: wasDefaultLabel ? nextMeta.label : item.label,
+                                    });
+                                  }}
+                                  className="focus-ring mt-1 h-9 w-full rounded-[7px] border px-2.5 text-[13px]"
+                                  style={{
+                                    backgroundColor: 'var(--bg-page)',
+                                    borderColor: 'var(--border-hairline)',
+                                    color: 'var(--text-primary)',
+                                  }}
+                                >
+                                  {SOCIAL_PLATFORM_PRESETS.map((opt) => (
+                                    <option key={opt.key} value={opt.key}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div className="sm:col-span-3">
+                                <label className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                                  Display label
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.label}
+                                  onChange={(e) => patchSocial(idx, { label: e.target.value })}
+                                  placeholder={meta.label}
+                                  className="focus-ring mt-1 h-9 w-full rounded-[7px] border px-2.5 text-[13px]"
+                                  style={{
+                                    backgroundColor: 'var(--bg-page)',
+                                    borderColor: 'var(--border-hairline)',
+                                    color: 'var(--text-primary)',
+                                  }}
+                                />
+                              </div>
+
+                              <div className="sm:col-span-4">
+                                <label className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                                  Profile URL
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.url}
+                                  onChange={(e) => patchSocial(idx, { url: e.target.value })}
+                                  placeholder={meta.placeholder}
+                                  className="focus-ring mt-1 h-9 w-full rounded-[7px] border px-2.5 text-[13px]"
+                                  style={{
+                                    backgroundColor: 'var(--bg-page)',
+                                    borderColor: 'var(--border-hairline)',
+                                    color: 'var(--text-primary)',
+                                  }}
+                                />
+                              </div>
+
+                              <div className="flex items-center justify-end gap-1 sm:col-span-2">
+                                <button
+                                  type="button"
+                                  onClick={() => moveSocial(idx, -1)}
+                                  disabled={idx === 0}
+                                  aria-label="Move social link up"
+                                  className="inline-flex h-9 w-8 items-center justify-center rounded-[7px] border disabled:opacity-40"
+                                  style={{
+                                    backgroundColor: 'var(--bg-page)',
+                                    borderColor: 'var(--border-hairline)',
+                                    color: 'var(--text-secondary)',
+                                  }}
+                                >
+                                  <ArrowUp size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveSocial(idx, 1)}
+                                  disabled={idx === socialList.length - 1}
+                                  aria-label="Move social link down"
+                                  className="inline-flex h-9 w-8 items-center justify-center rounded-[7px] border disabled:opacity-40"
+                                  style={{
+                                    backgroundColor: 'var(--bg-page)',
+                                    borderColor: 'var(--border-hairline)',
+                                    color: 'var(--text-secondary)',
+                                  }}
+                                >
+                                  <ArrowDown size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeSocial(idx)}
+                                  aria-label="Remove social link"
+                                  className="inline-flex h-9 w-8 items-center justify-center rounded-[7px] border"
+                                  style={{
+                                    backgroundColor: 'var(--bg-page)',
+                                    borderColor: 'var(--border-hairline)',
+                                    color: 'var(--negative)',
+                                  }}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <Field label="Hero title" value={profile.hero_title} onChange={(v) => setProfile({ ...profile, hero_title: v })} />
 

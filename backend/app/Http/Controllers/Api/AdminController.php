@@ -58,6 +58,11 @@ class AdminController extends Controller
             'github_url' => ['nullable', 'string', 'max:255'],
             'linkedin_url' => ['nullable', 'string', 'max:255'],
             'website_url' => ['nullable', 'string', 'max:255'],
+            'social_links' => ['nullable', 'array', 'max:16'],
+            'social_links.*.id' => ['required', 'string', 'max:64'],
+            'social_links.*.platform' => ['required', 'string', 'max:40'],
+            'social_links.*.label' => ['nullable', 'string', 'max:60'],
+            'social_links.*.url' => ['nullable', 'string', 'max:500'],
             'resume_url' => ['nullable', 'string', 'max:255'],
             'languages' => ['nullable', 'array'],
             'languages.*' => ['string', 'max:40'],
@@ -91,6 +96,40 @@ class AdminController extends Controller
                 }
                 return $pose;
             }, $validated['hero_poses']));
+        }
+
+        if (array_key_exists('social_links', $validated)) {
+            $normalizedLinks = [];
+            if (is_array($validated['social_links'])) {
+                foreach ($validated['social_links'] as $entry) {
+                    $url = is_string($entry['url'] ?? null) ? trim($entry['url']) : '';
+                    if ($url === '') {
+                        continue;
+                    }
+                    $platform = strtolower(trim((string) $entry['platform']));
+                    $rawLabel = is_string($entry['label'] ?? null) ? trim($entry['label']) : '';
+                    $normalizedLinks[] = [
+                        'id' => trim((string) $entry['id']),
+                        'platform' => $platform,
+                        'label' => $rawLabel !== '' ? $rawLabel : ucfirst($platform),
+                        'url' => $url,
+                    ];
+                }
+            }
+            $validated['social_links'] = $normalizedLinks;
+
+            $findPlatformUrl = function (string $target) use ($normalizedLinks): ?string {
+                foreach ($normalizedLinks as $item) {
+                    if ($item['platform'] === $target) {
+                        return $item['url'];
+                    }
+                }
+                return null;
+            };
+
+            $validated['github_url'] = $findPlatformUrl('github');
+            $validated['linkedin_url'] = $findPlatformUrl('linkedin');
+            $validated['website_url'] = $findPlatformUrl('website');
         }
 
         $profile->update($validated);

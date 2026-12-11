@@ -24,6 +24,7 @@ class PortfolioProfile extends Model
         'github_url',
         'linkedin_url',
         'website_url',
+        'social_links',
         'resume_url',
         'languages',
         'hero_model_type',
@@ -38,6 +39,7 @@ class PortfolioProfile extends Model
         return [
             'is_available' => 'boolean',
             'languages' => 'array',
+            'social_links' => 'array',
             'hero_poses' => 'array',
         ];
     }

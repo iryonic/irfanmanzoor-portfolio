@@ -23,12 +23,14 @@ import { EditorialPortraitStage } from '../components/hero/EditorialPortraitStag
 import { Navbar } from '../components/layout/Navbar';
 import { ProjectModal } from '../components/projects/ProjectModal';
 import { ProjectPreview } from '../components/projects/ProjectPreview';
+import { SocialPlatformIcon } from '../components/ui/SocialPlatformIcon';
 import { SpiderCornerWeb } from '../components/ui/SpiderCornerWeb';
 import { SpiderPreloader } from '../components/ui/SpiderPreloader';
 import { useLenis } from '../context/useLenis';
 import { api } from '../lib/api';
 import { cachePortfolio, getInitialPortfolio } from '../lib/defaultPortfolio';
 import { DEFAULT_POSES, resolveHeroAsset, resolvePoseContent } from '../lib/heroAssets';
+import { resolveSocialLinks } from '../lib/socialLinks';
 import type { PortfolioPayload, ProjectItem, SkillItem } from '../types/portfolio';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -903,6 +905,7 @@ export function PortfolioPage() {
   ].includes(aboutHoverKey);
 
   const primaryHeroImageSrc = resolveHeroAsset(poseList[0]?.image_url, DEFAULT_POSES[0].image_url);
+  const socialLinks = useMemo(() => resolveSocialLinks(profile), [profile]);
 
   return (
     <div ref={pageRef} className="min-h-screen">
@@ -921,8 +924,7 @@ export function PortfolioPage() {
         brandMark={profile.brand_mark}
         activeSection={activeSection}
         email={profile.email}
-        githubUrl={profile.github_url}
-        linkedinUrl={profile.linkedin_url}
+        socialLinks={socialLinks}
       />
 
       <main>
@@ -1610,38 +1612,24 @@ export function PortfolioPage() {
                   )}
 
                   <div className="contact-channel-card flex flex-wrap gap-3 pt-3">
-                    {profile.github_url && (
+                    {socialLinks.map((link) => (
                       <a
-                        href={profile.github_url}
+                        key={link.id}
+                        href={link.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-[8px] border px-4 text-[13px] font-medium"
+                        className="focus-ring inline-flex h-10 items-center gap-2 rounded-[8px] border px-4 text-[13px] font-medium transition-colors duration-150 hover:border-[var(--border-strong)]"
                         style={{
                           backgroundColor: 'var(--bg-page)',
                           borderColor: 'var(--border-hairline)',
                           color: 'var(--text-primary)',
                         }}
                       >
-                        GitHub
-                        <ArrowUpRight size={14} strokeWidth={1.5} />
+                        <SocialPlatformIcon platform={link.platform} size={14} />
+                        <span>{link.label}</span>
+                        <ArrowUpRight size={14} strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
                       </a>
-                    )}
-                    {profile.linkedin_url && (
-                      <a
-                        href={profile.linkedin_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-[8px] border px-4 text-[13px] font-medium"
-                        style={{
-                          backgroundColor: 'var(--bg-page)',
-                          borderColor: 'var(--border-hairline)',
-                          color: 'var(--text-primary)',
-                        }}
-                      >
-                        LinkedIn
-                        <ArrowUpRight size={14} strokeWidth={1.5} />
-                      </a>
-                    )}
+                    ))}
                     {profile.resume_url && (
                       <a
                         href={profile.resume_url}

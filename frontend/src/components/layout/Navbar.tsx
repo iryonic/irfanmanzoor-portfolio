@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLenis } from '../../context/useLenis';
+import type { SocialLinkItem } from '../../types/portfolio';
+import { SocialPlatformIcon } from '../ui/SocialPlatformIcon';
 import { SpiderCornerWeb } from '../ui/SpiderCornerWeb';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
@@ -10,8 +12,7 @@ interface NavbarProps {
   brandMark: string;
   activeSection: string;
   email: string;
-  githubUrl: string | null;
-  linkedinUrl: string | null;
+  socialLinks: SocialLinkItem[];
 }
 
 const NAV_ITEMS = [
@@ -27,8 +28,7 @@ export function Navbar({
   brandMark,
   activeSection,
   email,
-  githubUrl,
-  linkedinUrl,
+  socialLinks,
 }: NavbarProps) {
   const { scrollTo, stop, start } = useLenis();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -304,30 +304,20 @@ export function Navbar({
                     Links & Administration
                   </p>
                   <div className="mt-3 flex flex-col gap-2.5 text-[15px] font-medium">
-                    {githubUrl && (
+                    {socialLinks.map((link) => (
                       <a
-                        href={githubUrl}
+                        key={link.id}
+                        href={link.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex w-max items-center gap-1.5"
+                        className="inline-flex w-max items-center gap-2 transition-colors hover:opacity-80"
                         style={{ color: 'var(--text-secondary)' }}
                       >
-                        GitHub
-                        <ArrowUpRight size={15} strokeWidth={1.5} />
+                        <SocialPlatformIcon platform={link.platform} size={15} />
+                        <span>{link.label}</span>
+                        <ArrowUpRight size={14} strokeWidth={1.5} />
                       </a>
-                    )}
-                    {linkedinUrl && (
-                      <a
-                        href={linkedinUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex w-max items-center gap-1.5"
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
-                        LinkedIn
-                        <ArrowUpRight size={15} strokeWidth={1.5} />
-                      </a>
-                    )}
+                    ))}
                     <Link
                       to="/admin"
                       onClick={() => setMenuOpen(false)}
