@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowDown,
+  ArrowUp,
   ArrowUpRight,
   Check,
   Code2,
@@ -27,6 +28,8 @@ import { SocialPlatformIcon } from '../components/ui/SocialPlatformIcon';
 import { SpiderCornerWeb } from '../components/ui/SpiderCornerWeb';
 import { SpiderCursor } from '../components/ui/SpiderCursor';
 import { SpiderPreloader } from '../components/ui/SpiderPreloader';
+import { SpiderSenseBrackets } from '../components/ui/SpiderSenseBrackets';
+import { TimelineSpiderSpine, TimelineWebNode } from '../components/ui/SpiderTimelineCrawler';
 import { useLenis } from '../context/useLenis';
 import { api } from '../lib/api';
 import { cachePortfolio, getInitialPortfolio } from '../lib/defaultPortfolio';
@@ -92,6 +95,9 @@ export function PortfolioPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const heroScrollRef = useRef<number>(0);
   const hasPlayedIntroRef = useRef(false);
+  const timelineSpiderCarriageRef = useRef<HTMLDivElement>(null);
+  const timelineSpiderOrientRef = useRef<HTMLDivElement>(null);
+  const timelineSpiderBodyRef = useRef<HTMLDivElement>(null);
   const { scrollTo, stop: stopLenis, start: startLenis } = useLenis();
 
   useEffect(() => {
@@ -465,6 +471,21 @@ export function PortfolioPage() {
           );
 
           gsap.fromTo(
+            '#contact-silk-thread',
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '.contact-form-panel',
+                start: 'top 90%',
+                end: 'top 52%',
+                scrub: 0.45,
+              },
+            }
+          );
+
+          gsap.fromTo(
             '.footer-reveal',
             { y: 14, opacity: 0.3 },
             {
@@ -625,6 +646,37 @@ export function PortfolioPage() {
           const isMobile = Boolean(context.conditions?.mobile);
 
           gsap.fromTo(
+            '.timeline-web .spider-web-stroke',
+            { strokeDashoffset: 1 },
+            {
+              strokeDashoffset: 0,
+              stagger: 0.04,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '#timeline',
+                start: 'top 86%',
+                end: 'top 42%',
+                scrub: 0.55,
+              },
+            }
+          );
+
+          gsap.fromTo(
+            '#timeline-silk-thread',
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '#timeline',
+                start: 'top 86%',
+                end: 'top 52%',
+                scrub: 0.48,
+              },
+            }
+          );
+
+          gsap.fromTo(
             '.timeline-header-reveal',
             { clipPath: 'inset(0% 0% 100% 0%)', y: 24, opacity: 0.25 },
             {
@@ -649,33 +701,97 @@ export function PortfolioPage() {
               ease: 'none',
               scrollTrigger: {
                 trigger: '#timeline-list',
-                start: 'top 78%',
-                end: 'bottom 66%',
-                scrub: 0.45,
+                start: 'top 76%',
+                end: 'bottom 64%',
+                scrub: 0.4,
               },
             }
           );
 
-          gsap.fromTo(
-            '.timeline-spine-head',
-            { top: '0%', rotate: 45 },
-            {
-              top: '100%',
-              rotate: 225,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: '#timeline-list',
-                start: 'top 78%',
-                end: 'bottom 66%',
-                scrub: 0.45,
-              },
-            }
-          );
+          const carriageEl = timelineSpiderCarriageRef.current;
+          const orientEl = timelineSpiderOrientRef.current;
+          const bodyEl = timelineSpiderBodyRef.current;
+          const legA = gsap.utils.toArray<SVGGElement>('.timeline-leg-a');
+          const legB = gsap.utils.toArray<SVGGElement>('.timeline-leg-b');
+
+          if (carriageEl) {
+            let lastProgress = 0;
+            let currentFacing: 'down' | 'up' = 'down';
+            const stepCycles = Math.max(4, visibleExperiences.length * 3.6);
+
+            if (orientEl) gsap.set(orientEl, { rotate: 0 });
+            if (bodyEl) gsap.set(bodyEl, { rotate: 0 });
+            [...legA, ...legB].forEach((leg) => {
+              gsap.set(leg, { rotate: 0, svgOrigin: leg.dataset.joint || '24 26' });
+            });
+
+            let spiderTween: gsap.core.Tween | null = null;
+            spiderTween = gsap.fromTo(
+              carriageEl,
+              { top: '0%' },
+              {
+                top: '100%',
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: '#timeline-list',
+                  start: 'top 76%',
+                  end: 'bottom 64%',
+                  scrub: 0.4,
+                },
+                onUpdate: () => {
+                  if (!spiderTween) return;
+                  const progress = spiderTween.progress();
+                  const delta = progress - lastProgress;
+                  lastProgress = progress;
+
+                  // Flip orientation cleanly when descending vs climbing back up the web
+                  if (delta > 0.00035 && currentFacing !== 'down') {
+                    currentFacing = 'down';
+                    if (orientEl) {
+                      gsap.to(orientEl, {
+                        rotate: 0,
+                        duration: 0.34,
+                        ease: 'power2.out',
+                        overwrite: 'auto',
+                      });
+                    }
+                  } else if (delta < -0.00035 && currentFacing !== 'up') {
+                    currentFacing = 'up';
+                    if (orientEl) {
+                      gsap.to(orientEl, {
+                        rotate: 180,
+                        duration: 0.34,
+                        ease: 'power2.out',
+                        overwrite: 'auto',
+                      });
+                    }
+                  }
+
+                  // Gentle organic pendulum sway proportional to scroll travel
+                  if (bodyEl) {
+                    const targetLean = progress <= 0.004 ? 0 : Math.max(-7, Math.min(7, delta * 950));
+                    gsap.set(bodyEl, { rotate: targetLean });
+                  }
+
+                  // Synchronized 8-leg alternating tetrapod crawl cycle locked to scroll progress
+                  const gaitPhase = progress * Math.PI * 2 * stepCycles;
+                  const swing = Math.sin(gaitPhase) * 11.5;
+
+                  legA.forEach((leg) => {
+                    gsap.set(leg, { rotate: swing, svgOrigin: leg.dataset.joint || '24 26' });
+                  });
+                  legB.forEach((leg) => {
+                    gsap.set(leg, { rotate: -swing, svgOrigin: leg.dataset.joint || '24 26' });
+                  });
+                },
+              }
+            );
+          }
 
           gsap.utils.toArray<HTMLElement>('.timeline-dot').forEach((dot) => {
             gsap.fromTo(
               dot,
-              { scale: 0.35, opacity: 0.3 },
+              { scale: 0.45, opacity: 0.35 },
               {
                 scale: 1,
                 opacity: 1,
@@ -690,12 +806,29 @@ export function PortfolioPage() {
             );
           });
 
+          gsap.utils.toArray<HTMLElement>('.timeline-row-tether').forEach((tether) => {
+            gsap.fromTo(
+              tether,
+              { scaleX: 0 },
+              {
+                scaleX: 1,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: tether,
+                  start: 'top 84%',
+                  end: 'top 64%',
+                  scrub: 0.35,
+                },
+              }
+            );
+          });
+
           gsap.utils.toArray<HTMLElement>('.timeline-dot-ping').forEach((ring) => {
             gsap.fromTo(
               ring,
-              { scale: 0.6, opacity: 0 },
+              { scale: 0.55, opacity: 0 },
               {
-                scale: 2.1,
+                scale: 1.9,
                 opacity: 0.65,
                 yoyo: true,
                 repeat: 1,
@@ -794,6 +927,21 @@ export function PortfolioPage() {
                 start: 'top 86%',
                 end: 'top 42%',
                 scrub: 0.55,
+              },
+            }
+          );
+
+          gsap.fromTo(
+            '#work-silk-thread',
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '#work',
+                start: 'top 86%',
+                end: 'top 50%',
+                scrub: 0.48,
               },
             }
           );
@@ -1107,7 +1255,16 @@ export function PortfolioPage() {
             className="work-web absolute right-0 top-0 h-44 w-44 opacity-[0.22] sm:h-64 sm:w-64"
           />
           <div className="relative w-full px-5 sm:px-8 lg:px-14 xl:px-20">
-            <div className="work-header-reveal flex flex-col justify-between gap-6 border-b pb-6 md:flex-row md:items-end" style={{ borderColor: 'var(--border-hairline)' }}>
+            <div
+              className="work-header-reveal relative flex flex-col justify-between gap-6 border-b pb-6 md:flex-row md:items-end"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              <div
+                id="work-silk-thread"
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px left-0 h-[1.5px] w-full origin-left"
+                style={{ backgroundColor: 'var(--accent)' }}
+              />
               <h2
                 className="font-poster text-[52px] sm:text-[76px]"
                 style={{ color: 'var(--text-primary)' }}
@@ -1150,17 +1307,7 @@ export function PortfolioPage() {
                     className="project-scrub-card surface-card group relative flex cursor-pointer flex-col justify-between rounded-[12px] p-3 transition-colors duration-150 hover:border-[var(--accent)] sm:p-4"
                     style={{ backgroundColor: 'var(--bg-page)' }}
                   >
-                    {/* Spider-Sense corner registration ticks on hover */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -left-px -top-px h-3 w-3 rounded-tl-[12px] border-l-2 border-t-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                      style={{ borderColor: 'var(--accent)' }}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -bottom-px -right-px h-3 w-3 rounded-br-[12px] border-b-2 border-r-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                      style={{ borderColor: 'var(--accent-secondary, var(--accent))' }}
-                    />
+                    <SpiderSenseBrackets />
                     <div className="overflow-hidden rounded-[8px]">
                       <div className="project-preview-scrub will-change-transform">
                         <ProjectPreview project={project} />
@@ -1224,9 +1371,10 @@ export function PortfolioPage() {
                   <article
                     key={project.id}
                     onClick={() => setSelectedProject(project)}
-                    className="project-scrub-card surface-card flex h-full cursor-pointer flex-col justify-between rounded-[12px] p-5 transition-colors duration-150 hover:border-[var(--border-strong)]"
+                    className="project-scrub-card surface-card group relative flex h-full cursor-pointer flex-col justify-between rounded-[12px] p-5 transition-colors duration-150 hover:border-[var(--accent)]"
                     style={{ backgroundColor: 'var(--bg-page)' }}
                   >
+                    <SpiderSenseBrackets />
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono-meta text-[12px]" style={{ color: 'var(--text-muted)' }}>
@@ -1366,12 +1514,13 @@ export function PortfolioPage() {
               {groupedSkills.map(([category, items], idx) => (
                 <div
                   key={category}
-                  className={`stack-quadrant flex flex-col justify-between border-[var(--border-hairline)] py-8 md:px-6 lg:px-8 ${
+                  className={`stack-quadrant group relative flex flex-col justify-between border-[var(--border-hairline)] py-8 transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--accent-soft)_28%,transparent)] md:px-6 lg:px-8 ${
                     idx > 0 ? 'border-t' : ''
                   } ${idx === 1 ? 'md:border-t-0' : ''} ${idx % 2 === 1 ? 'md:border-l' : ''} ${
                     idx >= 2 ? 'xl:border-t-0 xl:border-l' : ''
                   }`}
                 >
+                  <SpiderSenseBrackets radius={0} />
                   <div>
                     <span
                       className="stack-icon-badge inline-flex h-10 w-10 items-center justify-center rounded-[8px]"
@@ -1420,8 +1569,21 @@ export function PortfolioPage() {
           className="relative z-20 overflow-x-clip border-t py-16 sm:py-24"
           style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-page)' }}
         >
-          <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20">
-            <div className="timeline-header-reveal flex flex-col justify-between gap-6 border-b pb-6 md:flex-row md:items-end" style={{ borderColor: 'var(--border-hairline)' }}>
+          <SpiderCornerWeb
+            corner="bottom-right"
+            className="timeline-web absolute bottom-0 right-0 h-44 w-44 opacity-[0.16] sm:h-60 sm:w-60"
+          />
+          <div className="relative w-full px-5 sm:px-8 lg:px-14 xl:px-20">
+            <div
+              className="timeline-header-reveal relative flex flex-col justify-between gap-6 border-b pb-6 md:flex-row md:items-end"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              <div
+                id="timeline-silk-thread"
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px left-0 h-[1.5px] w-full origin-left"
+                style={{ backgroundColor: 'var(--accent)' }}
+              />
               <h2
                 className="font-poster text-[52px] sm:text-[76px]"
                 style={{ color: 'var(--text-primary)' }}
@@ -1459,25 +1621,12 @@ export function PortfolioPage() {
               </div>
             </div>
 
-            <div id="timeline-list" className="relative mt-10 pl-6 sm:pl-8">
-              <div
-                className="absolute bottom-2 left-2 top-2 w-px"
-                style={{ backgroundColor: 'var(--border-hairline)' }}
-              >
-                <div
-                  className="timeline-spine-fill h-full w-full origin-top"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                />
-                <span
-                  aria-hidden="true"
-                  className="timeline-spine-head pointer-events-none absolute left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border"
-                  style={{
-                    backgroundColor: 'var(--bg-page)',
-                    borderColor: 'var(--accent)',
-                    boxShadow: '0 0 8px var(--accent)',
-                  }}
-                />
-              </div>
+            <div id="timeline-list" className="relative mt-10 pl-11 sm:pl-14">
+              <TimelineSpiderSpine
+                carriageRef={timelineSpiderCarriageRef}
+                orientRef={timelineSpiderOrientRef}
+                bodyTiltRef={timelineSpiderBodyRef}
+              />
 
               <div className="divide-y border-b" style={{ borderColor: 'var(--border-hairline)' }}>
                 {visibleExperiences.map((entry) => (
@@ -1485,18 +1634,7 @@ export function PortfolioPage() {
                     key={entry.id}
                     className="timeline-row relative grid gap-4 py-8 md:grid-cols-12 md:gap-8"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="timeline-dot-ping pointer-events-none absolute -left-[20px] top-9 h-2.5 w-2.5 rounded-full border sm:-left-[28px]"
-                      style={{ borderColor: 'var(--accent)' }}
-                    />
-                    <span
-                      className="timeline-dot absolute -left-[20px] top-9 h-2.5 w-2.5 rounded-full border-2 sm:-left-[28px]"
-                      style={{
-                        backgroundColor: entry.type === 'work' ? 'var(--accent)' : 'var(--bg-page)',
-                        borderColor: 'var(--accent)',
-                      }}
-                    />
+                    <TimelineWebNode isWork={entry.type === 'work'} />
 
                     <div className="timeline-col-left md:col-span-4">
                       <p className="font-mono-meta text-[12px]" style={{ color: 'var(--text-muted)' }}>
@@ -1586,9 +1724,10 @@ export function PortfolioPage() {
                 <div className="mt-8 space-y-3">
                   <a
                     href={`mailto:${profile.email}`}
-                    className="contact-channel-card surface-card flex min-h-[48px] items-center justify-between rounded-[8px] px-4 py-3 transition-colors duration-150 hover:border-[var(--border-strong)]"
+                    className="contact-channel-card surface-card group relative flex min-h-[48px] items-center justify-between rounded-[8px] px-4 py-3 transition-colors duration-150 hover:border-[var(--accent)]"
                     style={{ backgroundColor: 'var(--bg-page)' }}
                   >
+                    <SpiderSenseBrackets radius={8} />
                     <span className="flex items-center gap-3">
                       <Mail size={16} strokeWidth={1.5} style={{ color: 'var(--accent)' }} />
                       <span className="text-[14px] font-medium" style={{ color: 'var(--text-primary)' }}>
@@ -1601,9 +1740,10 @@ export function PortfolioPage() {
                   {profile.phone && (
                     <a
                       href={`tel:${profile.phone.replace(/\s+/g, '')}`}
-                      className="contact-channel-card surface-card flex min-h-[48px] items-center justify-between rounded-[8px] px-4 py-3 transition-colors duration-150 hover:border-[var(--border-strong)]"
+                      className="contact-channel-card surface-card group relative flex min-h-[48px] items-center justify-between rounded-[8px] px-4 py-3 transition-colors duration-150 hover:border-[var(--accent)]"
                       style={{ backgroundColor: 'var(--bg-page)' }}
                     >
+                      <SpiderSenseBrackets radius={8} />
                       <span className="flex items-center gap-3">
                         <Phone size={16} strokeWidth={1.5} style={{ color: 'var(--accent)' }} />
                         <span className="font-mono-meta text-[14px]" style={{ color: 'var(--text-primary)' }}>
@@ -1621,13 +1761,14 @@ export function PortfolioPage() {
                         href={link.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="focus-ring inline-flex h-10 items-center gap-2 rounded-[8px] border px-4 text-[13px] font-medium transition-colors duration-150 hover:border-[var(--border-strong)]"
+                        className="focus-ring group relative inline-flex h-10 items-center gap-2 rounded-[8px] border px-4 text-[13px] font-medium transition-colors duration-150 hover:border-[var(--accent)]"
                         style={{
                           backgroundColor: 'var(--bg-page)',
                           borderColor: 'var(--border-hairline)',
                           color: 'var(--text-primary)',
                         }}
                       >
+                        <SpiderSenseBrackets radius={8} />
                         <SocialPlatformIcon platform={link.platform} size={14} />
                         <span>{link.label}</span>
                         <ArrowUpRight size={14} strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
@@ -1656,9 +1797,15 @@ export function PortfolioPage() {
               <div className="lg:col-span-7">
                 <form
                   onSubmit={handleContactSubmit}
-                  className="contact-form-panel surface-card rounded-[12px] p-5 sm:p-8"
+                  className="contact-form-panel surface-card relative overflow-hidden rounded-[12px] p-5 sm:p-8"
                   style={{ backgroundColor: 'var(--bg-page)' }}
                 >
+                  <div
+                    id="contact-silk-thread"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  />
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label htmlFor="c-name" className="block text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
@@ -1818,7 +1965,11 @@ export function PortfolioPage() {
         <div className="flex w-full flex-col items-start justify-between gap-4 px-5 sm:flex-row sm:items-center sm:px-8 lg:px-14 xl:px-20">
           <div className="flex items-center gap-3 text-[13px]" style={{ color: 'var(--text-muted)' }}>
             <span>© {CURRENT_YEAR} {profile.full_name}</span>
-            <span>·</span>
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rotate-45"
+              style={{ backgroundColor: 'var(--accent)' }}
+            />
             <span>React, TypeScript &amp; Laravel</span>
           </div>
 
@@ -1826,10 +1977,21 @@ export function PortfolioPage() {
             <button
               type="button"
               onClick={() => scrollTo('#hero', 0)}
-              className="focus-ring rounded px-1 py-0.5 transition-colors"
+              className="focus-ring group inline-flex items-center gap-2 rounded px-1 py-0.5 transition-colors"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Back to top
+              <span
+                aria-hidden="true"
+                className="flex flex-col items-center transition-transform duration-200 group-hover:-translate-y-0.5"
+                style={{ color: 'var(--accent)' }}
+              >
+                <ArrowUp size={12} strokeWidth={2} />
+                <span
+                  className="-mt-1 h-2 w-[1.5px] origin-top transition-transform duration-200 group-hover:scale-y-125"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                />
+              </span>
+              <span>Back to top</span>
             </button>
             <Link
               to="/admin"

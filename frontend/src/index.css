@@ -176,6 +176,15 @@ html.dark {
     stroke-dashoffset: 0 !important;
   }
 
+  .timeline-spine-fill,
+  .timeline-row-tether,
+  #work-silk-thread,
+  #stack-silk-thread,
+  #timeline-silk-thread,
+  #contact-silk-thread {
+    transform: none !important;
+  }
+
   *,
   *::before,
   *::after {
