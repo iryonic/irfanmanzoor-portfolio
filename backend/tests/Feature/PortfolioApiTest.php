@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ContactMessageNotification;
 use Database\Seeders\PortfolioSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -32,6 +34,8 @@ class PortfolioApiTest extends TestCase
 
     public function test_contact_submission_validates_and_persists(): void
     {
+        Mail::fake();
+
         $this->postJson('/api/contact', [
             'name' => 'Aarav',
             'email' => 'invalid',
@@ -49,6 +53,33 @@ class PortfolioApiTest extends TestCase
         $this->assertDatabaseHas('contact_messages', [
             'email' => 'aarav@example.com',
             'is_read' => false,
+        ]);
+
+        Mail::assertSent(ContactMessageNotification::class, function (ContactMessageNotification $mail): bool {
+            $mail->assertSeeInHtml('Aarav Sharma');
+            $mail->assertSeeInHtml('Looking to collaborate on a Laravel and React application.');
+
+            return $mail->hasTo('hire.iry@gmail.com')
+                && $mail->hasReplyTo('aarav@example.com')
+                && $mail->contactMessage->subject === 'Laravel build';
+        });
+    }
+
+    public function test_contact_submission_still_succeeds_if_mail_transport_fails(): void
+    {
+        Mail::shouldReceive('getFacadeRoot')->andReturn(new \stdClass());
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP down'));
+
+        $this->postJson('/api/contact', [
+            'name' => 'Zaid Khan',
+            'email' => 'zaid@example.com',
+            'project_type' => 'Full Stack',
+            'subject' => 'Emergency fallback check',
+            'message' => 'Ensuring the database record persists even when SMTP fails.',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('contact_messages', [
+            'email' => 'zaid@example.com',
         ]);
     }
 

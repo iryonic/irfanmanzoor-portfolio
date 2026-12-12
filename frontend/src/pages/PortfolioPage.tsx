@@ -1282,7 +1282,7 @@ export function PortfolioPage() {
                       {profile.full_name}
                     </span>
                     <span className="font-mono-meta text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                      {profile.location || 'Jammu & Kashmir'}
+                      Hover on Me 
                     </span>
                   </div>
                 </div>
